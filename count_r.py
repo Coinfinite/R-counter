@@ -4,7 +4,6 @@ def count_r_letter(word: str) -> int:
 
 
 if __name__ == "__main__":
-    test_words = input('type the word below')
-    for w in test_words:
-        cnt = count_r_letter(w)
-        print(f"total r-count {cnt}")
+    test_word = input('type the word below\n')
+    cnt = count_r_letter(test_word)
+    print(f"total r-count {cnt}")
