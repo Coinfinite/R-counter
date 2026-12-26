@@ -4,48 +4,323 @@
 <meta charset="UTF-8">
 <title>R-counter</title>
 <style>
-body {
-  font-family: system-ui, sans-serif;
-  max-width: 500px;
-  margin: 40px auto;
-  padding: 0 20px;
+:root {
+  --bg: #ffffff;
+  --text: #222;
+  --muted: #666;
+  --card: #f7f8fa;
+  --border: #ddd;
+  --danger: #e53935;
+  --ok: #2e7d32;
+  --highlight: #e53935;
+  --btn: #2563eb;
+  --btn-text: #fff;
 }
-input {
-  width: 100%;
-  padding: 8px;
-  font-size: 16px;
+.dark {
+  --bg: #111827;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --card: #1f2937;
+  --border: #374151;
+  --danger: #f87171;
+  --ok: #4ade80;
+  --btn: #3b82f6;
+}
+* {
   box-sizing: border-box;
 }
-button {
-  margin-top: 10px;
-  padding: 8px 16px;
-  font-size: 16px;
+body {
+  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  margin: 0;
+  padding: 24px 16px;
+  transition: background 0.2s, color 0.2s;
 }
-#result {
+.container {
+  max-width: 620px;
+  margin: 0 auto;
+}
+h2 {
+  margin: 0 0 8px;
+}
+.desc {
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+input, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  outline: none;
+}
+textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+button {
+  padding: 9px 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--btn);
+  color: var(--btn-text);
+  font-size: 14px;
+  cursor: pointer;
+}
+button.secondary {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+button.danger {
+  background: var(--danger);
+  color: white;
+}
+.ctrls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 10px 0;
+  font-size: 14px;
+}
+.result-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 12px;
+  opacity: 0;
+  animation: fade 0.25s forwards;
+}
+@keyframes fade {
+  to { opacity: 1; }
+}
+.hl-r {
+  color: var(--highlight);
+  font-weight: bold;
+}
+.ok { color: var(--ok); }
+.warn { color: var(--danger); }
+.hist {
   margin-top: 16px;
-  font-size: 18px;
+}
+.hist-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin: 6px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.hist-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.tag {
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.section-title {
+  font-weight: bold;
+  margin: 18px 0 8px;
 }
 </style>
 </head>
 <body>
-  <h2>R-counter</h2>
-  <p>Check how many letter "r" or "R" in a word</p>
-  <input id="wordInput" placeholder="Enter a word">
-  <br>
-  <button onclick="countR()">Count</button>
-  <div id="result"></div>
+<div class="container">
+  <div class="row" style="justify-content: space-between;">
+    <div>
+      <h2>R-counter</h2>
+      <div class="desc">Count letter r / R, with highlight and history</div>
+    </div>
+    <button id="themeBtn" class="secondary">Toggle Theme</button>
+  </div>
+
+  <textarea id="inputBox" placeholder="Enter one or more words (separate by space/newline)"></textarea>
+  <div class="ctrls">
+    <label>
+      <input type="checkbox" id="caseSensitive"> Case sensitive
+    </label>
+    <button id="clearBtn" class="secondary">Clear</button>
+    <button id="copyBtn" class="secondary">Copy Result</button>
+    <button id="exportBtn" class="secondary">Export History</button>
+  </div>
+
+  <div class="tags">
+    <div class="tag" data-word="strawberry">strawberry</div>
+    <div class="tag" data-word="cherry">cherry</div>
+    <div class="tag" data-word="apricot">apricot</div>
+    <div class="tag" data-word="banana">banana</div>
+    <div class="tag" data-word="kiwi">kiwi</div>
+  </div>
+
+  <div id="resultWrap"></div>
+
+  <div class="hist">
+    <div class="section-title">History</div>
+    <div id="historyWrap"></div>
+    <button id="clearHistBtn" class="danger">Clear History</button>
+  </div>
+</div>
 
 <script>
-function countR() {
-  const word = document.getElementById('wordInput').value.trim();
-  if (!word) {
-    document.getElementById('result').innerText = "Input cannot be empty!";
+const STORAGE_KEY = "rcounter_history";
+const inputBox = document.getElementById("inputBox");
+const resultWrap = document.getElementById("resultWrap");
+const historyWrap = document.getElementById("historyWrap");
+const caseSensitive = document.getElementById("caseSensitive");
+const themeBtn = document.getElementById("themeBtn");
+const clearBtn = document.getElementById("clearBtn");
+const copyBtn = document.getElementById("copyBtn");
+const exportBtn = document.getElementById("exportBtn");
+const clearHistBtn = document.getElementById("clearHistBtn");
+const tags = document.querySelectorAll(".tag");
+
+function loadHistory() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  return raw ? JSON.parse(raw) : [];
+}
+function saveHistory(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+function pushHistory(entry) {
+  let h = loadHistory();
+  h = h.filter(x => x.word !== entry.word);
+  h.unshift(entry);
+  h = h.slice(0, 20);
+  saveHistory(h);
+  renderHistory();
+}
+function renderHistory() {
+  const h = loadHistory();
+  historyWrap.innerHTML = "";
+  h.forEach(item => {
+    const el = document.createElement("div");
+    el.className = "hist-item";
+    el.innerHTML = `<span>${item.word}</span><span>${item.count}</span>`;
+    el.title = "Click to fill this word";
+    el.onclick = () => { inputBox.value = item.word; run(); };
+    historyWrap.appendChild(el);
+  });
+}
+
+function highlightR(text, sensitive) {
+  const regex = sensitive ? /r/g : /[rR]/g;
+  return text.replace(regex, m => `<span class="hl-r">${m}</span>`);
+}
+
+function countSingle(word, sensitive) {
+  let r = 0, R = 0;
+  for (const ch of word) {
+    if (ch === "r") r++;
+    if (ch === "R") R++;
+  }
+  const total = sensitive ? r + R : word.toLowerCase().split("r").length - 1;
+  return { r, R, total };
+}
+
+function run() {
+  const raw = inputBox.value.trim();
+  if (!raw) {
+    resultWrap.innerHTML = `<div class="result-card warn">Input cannot be empty!</div>`;
     return;
   }
-  const lower = word.toLowerCase();
-  const count = (lower.match(/r/g) || []).length;
-  document.getElementById('result').innerText = `The number of r/R in ${word}: ${count}`;
+  const sensitive = caseSensitive.checked;
+  const words = raw.split(/\s+/).filter(Boolean);
+  let out = "";
+  let summaryText = "";
+  for (const w of words) {
+    const stat = countSingle(w, sensitive);
+    const display = highlightR(w, sensitive);
+    out += `
+      <div class="result-card">
+        <div>Word: ${display}</div>
+        <div>Lowercase r: ${stat.r}</div>
+        <div>Uppercase R: ${stat.R}</div>
+        <div class="ok">Total: ${stat.total}</div>
+      </div>
+    `;
+    summaryText += `${w} → ${stat.total}\n`;
+    pushHistory({ word: w, count: stat.total });
+  }
+  resultWrap.innerHTML = out;
+  window.lastResultText = summaryText;
 }
+
+function toggleTheme() {
+  document.body.classList.toggle("dark");
+}
+function clearInput() {
+  inputBox.value = "";
+  resultWrap.innerHTML = "";
+  window.lastResultText = "";
+}
+function copyResult() {
+  if (!window.lastResultText) return;
+  navigator.clipboard.writeText(window.lastResultText);
+  alert("Result copied");
+}
+function exportHistory() {
+  const h = loadHistory();
+  const text = h.map(x => `${x.word}, ${x.count}`).join("\n");
+  const blob = new Blob([text], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "rcounter_history.txt";
+  a.click();
+}
+function clearHistory() {
+  saveHistory([]);
+  renderHistory();
+}
+
+inputBox.addEventListener("input", run);
+inputBox.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    run();
+  }
+});
+themeBtn.onclick = toggleTheme;
+clearBtn.onclick = clearInput;
+copyBtn.onclick = copyResult;
+exportBtn.onclick = exportHistory;
+clearHistBtn.onclick = clearHistory;
+tags.forEach(tag => {
+  tag.onclick = () => {
+    inputBox.value = tag.dataset.word;
+    run();
+  };
+});
+
+renderHistory();
+run();
 </script>
 </body>
 </html>
