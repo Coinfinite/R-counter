@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>R-counter</title>
+<style>
+body {
+  font-family: system-ui, sans-serif;
+  max-width: 500px;
+  margin: 40px auto;
+  padding: 0 20px;
+}
+input {
+  width: 100%;
+  padding: 8px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+button {
+  margin-top: 10px;
+  padding: 8px 16px;
+  font-size: 16px;
+}
+#result {
+  margin-top: 16px;
+  font-size: 18px;
+}
+</style>
+</head>
+<body>
+  <h2>R-counter</h2>
+  <p>Check how many letter "r" or "R" in a word</p>
+  <input id="wordInput" placeholder="Enter a word">
+  <br>
+  <button onclick="countR()">Count</button>
+  <div id="result"></div>
+
+<script>
+function countR() {
+  const word = document.getElementById('wordInput').value.trim();
+  if (!word) {
+    document.getElementById('result').innerText = "Input cannot be empty!";
+    return;
+  }
+  const lower = word.toLowerCase();
+  const count = (lower.match(/r/g) || []).length;
+  document.getElementById('result').innerText = `The number of r/R in ${word}: ${count}`;
+}
+</script>
+</body>
+</html>
